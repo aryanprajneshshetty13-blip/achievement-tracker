@@ -14,3 +14,6 @@ tracker.db*
 config.json
 profile/
 src/achievement_tracker/static/profile/
+.vercel/
+
+.vercel
