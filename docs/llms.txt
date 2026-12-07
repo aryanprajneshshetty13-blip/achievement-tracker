@@ -1,0 +1,14 @@
+# Offline PC Achievement Tracker
+
+> A lightweight, 100% offline Windows achievement tracker and local FastAPI web dashboard for DRM-free and emulator-backed PC games (Goldberg SteamEmu, GSE Saves, RUNE, CODEX).
+
+## Core Capabilities
+- **100% Offline SQLite Vault (`tracker.db`)**: WAL-mode SQLite storage, zero telemetry, zero required API keys, strict `127.0.0.1` loopback binding by default.
+- **Multi-Emulator Auto-Discovery & Live Watcher**: Real-time `watchdog` monitoring of Goldberg, GSE, RUNE, CODEX, and custom watch folders with native Windows 10/11 toast notifications (`winotify`).
+- **Steam Global Rarity Tiers & Spoiler Blur**: Key-free Steam global unlock percentage sync (`Ultra Rare < 5%`, `Very Rare < 15%`, `Rare < 35%`, `Uncommon < 65%`, `Common`) with `Rarest First` sorting and click-to-reveal spoiler blur for secret achievements.
+- **Profile Customization, Chimes & UI Code Studio**: Browser-isolated avatars/backgrounds, synthesized offline Web Audio unlock chimes, and a sanitized CSS/HTML UI Code Studio.
+- **Spectator Sharing & Social Hub (`Shift+Tab`)**: Standalone CSP-hashed `.html` showcase exports, read-only LAN spectator watch links, optional `scrypt`-hashed player accounts, account-gated live chat & WebRTC voice calls, and an offline/local music player.
+
+## Tech Stack
+- Python 3.11+, FastAPI, Uvicorn, SQLite3, Watchdog, Winotify, Pillow, Pystray, PyInstaller.
+- License: MIT

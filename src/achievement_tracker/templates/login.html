@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/login.css">
+</head>
+<body data-initial-mode="{{ 'signup' if user_count == 0 else 'signin' }}">
+  <canvas id="trophy-canvas" class="trophy-canvas" aria-hidden="true"></canvas>
+  <div class="obsidian-aurora aurora-orb-1" aria-hidden="true"></div>
+  <div class="obsidian-aurora aurora-orb-2" aria-hidden="true"></div>
+  <div class="vignette-overlay" aria-hidden="true"></div>
+
+  <div id="unlock-banner" class="unlock-banner hidden" role="status" aria-live="polite">
+    <div class="unlock-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/>
+        <path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/>
+        <path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+      </svg>
+    </div>
+    <div class="unlock-copy">
+      <span class="unlock-kicker">Vault Unlocked</span>
+      <strong id="unlock-welcome-name" class="unlock-title">Welcome back, Hunter</strong>
+    </div>
+  </div>
+
+  <main class="auth-stage">
+    <div class="crest-wrap" id="crest-wrap" aria-hidden="true">
+      <div class="crest-rays"></div>
+      <div class="crest-ring crest-ring-outer"></div>
+      <div class="crest-ring crest-ring-inner"></div>
+      <div class="crest-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/>
+          <path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/>
+          <path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+        </svg>
+      </div>
+    </div>
+
+    <section class="auth-card" id="auth-card" aria-label="Player Authentication">
+      <header class="auth-header">
+        <h1>Achievement Vault</h1>
+        <p class="auth-subtitle">Optional Player ID for Social Sharing &amp; Chat</p>
+        <div class="vault-pill" id="vault-status-pill">
+          <span class="vault-dot"></span>
+          <span id="vault-status-text">
+            {% if require_login and user_count > 0 %}
+              Vault locked · Sign in with your Email ID
+            {% else %}
+              Optional ID — Create one only if you want to share or chat
+            {% endif %}
+          </span>
+        </div>
+      </header>
+
+      <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+        <div class="tab-slider" id="tab-slider" aria-hidden="true"></div>
+        <button id="tab-signin" class="auth-tab active" data-mode="signin" type="button" role="tab" aria-selected="true">
+          Sign In
+        </button>
+        <button id="tab-signup" class="auth-tab" data-mode="signup" type="button" role="tab" aria-selected="false">
+          Create Account
+        </button>
+      </div>
+
+      <div class="panels-viewport" id="panels-viewport">
+        <!-- Sign In Form -->
+        <form id="form-signin" class="auth-panel active" novalidate>
+          <div class="field-group">
+            <label for="signin-email">Email ID</label>
+            <div class="input-shell">
+              <input id="signin-email" name="email" type="email" autocomplete="email" placeholder="hunter@example.com" maxlength="254" required>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signin-password">Password</label>
+            <div class="input-shell input-shell-pw">
+              <input id="signin-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" maxlength="128" required>
+              <button id="toggle-signin-pw" class="pw-eye-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+          </div>
+
+          <div class="form-row-between">
+            <label class="checkbox-label">
+              <input id="signin-remember" type="checkbox" checked>
+              <span>Keep me signed in (7 days)</span>
+            </label>
+          </div>
+
+          <div id="signin-error" class="auth-error hidden" role="alert"></div>
+
+          <button id="btn-signin-submit" class="submit-btn" type="submit">
+            <span class="btn-label">Unlock Vault</span>
+            <span class="btn-spinner hidden" aria-hidden="true"></span>
+          </button>
+        </form>
+
+        <!-- Create Account Form -->
+        <form id="form-signup" class="auth-panel" novalidate>
+          <div class="field-group">
+            <label for="signup-name">Player Display Name</label>
+            <div class="input-shell">
+              <input id="signup-name" name="display_name" type="text" autocomplete="nickname" placeholder="Aryan" minlength="2" maxlength="48" required>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signup-email">Email ID</label>
+            <div class="input-shell">
+              <input id="signup-email" name="email" type="email" autocomplete="email" placeholder="hunter@example.com" maxlength="254" required>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signup-password">Password (min 8 chars)</label>
+            <div class="input-shell input-shell-pw">
+              <input id="signup-password" name="password" type="password" autocomplete="new-password" placeholder="Choose a strong password" minlength="8" maxlength="128" required>
+              <button id="toggle-signup-pw" class="pw-eye-btn" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+            </div>
+            <div class="strength-meter" aria-live="polite">
+              <div class="strength-bars">
+                <span class="s-bar" data-bar="1"></span>
+                <span class="s-bar" data-bar="2"></span>
+                <span class="s-bar" data-bar="3"></span>
+                <span class="s-bar" data-bar="4"></span>
+              </div>
+              <span id="strength-label" class="strength-label">Enter 8+ characters</span>
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label for="signup-confirm">Confirm Password</label>
+            <div class="input-shell">
+              <input id="signup-confirm" name="confirm_password" type="password" autocomplete="new-password" placeholder="Re-enter password" minlength="8" maxlength="128" required>
+            </div>
+          </div>
+
+          <div class="form-row-between">
+            <label class="checkbox-label">
+              <input id="signup-remember" type="checkbox" checked>
+              <span>Keep me signed in (7 days)</span>
+            </label>
+          </div>
+
+          <div id="signup-error" class="auth-error hidden" role="alert"></div>
+
+          <button id="btn-signup-submit" class="submit-btn" type="submit">
+            <span class="btn-label">Create Account &amp; Enter</span>
+            <span class="btn-spinner hidden" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+
+      {% if not (require_login and user_count > 0) %}
+      <div class="guest-row">
+        <a id="btn-continue-guest" class="guest-link-btn" href="/">Skip Login · Continue without ID &rarr;</a>
+      </div>
+      {% endif %}
+
+      <footer class="auth-footer">
+        <span>Salted scrypt vault</span>
+        <span class="sep">·</span>
+        <span>Signed HttpOnly session</span>
+        <span class="sep">·</span>
+        <span>100% offline SQLite</span>
+      </footer>
+    </section>
+  </main>
+
+  <script src="/static/login.js"></script>
+</body>
+</html>

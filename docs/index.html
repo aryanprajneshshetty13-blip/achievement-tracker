@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Offline PC Achievement Tracker — Goldberg, GSE, RUNE &amp; CODEX</title>
+  <meta name="description" content="100% offline Windows achievement tracker and local FastAPI dashboard for Goldberg, GSE, RUNE, and CODEX save folders with native Windows toast popups, Steam rarity tiers, spoiler blur, and shareable showcases.">
+  <meta property="og:title" content="Offline PC Achievement Tracker">
+  <meta property="og:description" content="Track DRM-free &amp; emulator-backed PC game achievements locally in SQLite with Windows toast popups, rarity tiers, spoiler protection, and custom UI themes.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="styles.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Offline PC Achievement Tracker",
+    "operatingSystem": "Windows 10, Windows 11",
+    "applicationCategory": "GameApplication",
+    "description": "100% offline Windows achievement tracker and local FastAPI web dashboard for Goldberg SteamEmu, GSE, RUNE, and CODEX save folders with native Windows toasts, Steam global rarity tiers, secret spoiler blur, custom audio chimes, and optional LAN spectator sharing.",
+    "license": "https://opensource.org/licenses/MIT",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="aurora aurora-1" aria-hidden="true"></div>
+  <div class="aurora aurora-2" aria-hidden="true"></div>
+
+  <header class="hero">
+    <div class="container">
+      <div class="badge">100% Offline Core · Local SQLite Vault · MIT Licensed</div>
+      <h1>Offline PC Achievement Tracker</h1>
+      <p class="lead">
+        Auto-discover <strong>Goldberg</strong>, <strong>GSE</strong>, <strong>RUNE</strong>, and <strong>CODEX</strong> saves,
+        get native Windows 10/11 unlock toasts, track Steam global rarity tiers, and share CSP-hardened showcases—with zero telemetry or cloud lock-in.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#quick-start">Quick Start (Windows .exe)</a>
+        <a class="btn btn-ghost" href="llms.txt">Read llms.txt</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid" aria-label="Core Features">
+      <article class="card">
+        <h3>Multi-Emulator Auto-Discovery</h3>
+        <p>Monitors Goldberg SteamEmu, GSE Saves, RUNE, and CODEX folders in real time with atomic-write debouncing and custom watch directory support.</p>
+      </article>
+      <article class="card">
+        <h3>Rarity Tiers &amp; Spoiler Blur</h3>
+        <p>Key-free Steam global unlock percentages (Ultra Rare &lt;5% to Common) plus click-to-reveal spoiler blur for secret achievements.</p>
+      </article>
+      <article class="card">
+        <h3>Custom Chimes &amp; UI Studio</h3>
+        <p>Synthesized offline Web Audio unlock chimes, custom avatars/wallpapers, and a sanitized CSS/HTML UI Code Studio stored per client.</p>
+      </article>
+      <article class="card">
+        <h3>Share &amp; Shift+Tab Social Hub</h3>
+        <p>Export standalone offline <code>.html</code> showcases, open read-only LAN spectator links, or press <code>Shift+Tab</code> for account-gated chat, WebRTC calls, and ambient music.</p>
+      </article>
+    </section>
+
+    <section id="quick-start" class="quickstart">
+      <h2>Quick Start</h2>
+      <ol>
+        <li>Download <code>AchievementTracker.exe</code> from the GitHub Releases page.</li>
+        <li>Double-click <code>AchievementTracker.exe</code>—it launches quietly in your Windows system tray and opens <code>http://127.0.0.1:8765</code>.</li>
+        <li>Optionally click <strong>Sync Metadata</strong> to cache game titles, covers, icons, and Steam global rarity tiers locally.</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer class="footer container">
+    <span>Built for offline &amp; DRM-free PC gaming · Loopback-first security · MIT License</span>
+  </footer>
+</body>
+</html>

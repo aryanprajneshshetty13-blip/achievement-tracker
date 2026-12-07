@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "achievement-tracker"
+version = "0.1.0"
+description = "Offline PC game achievement tracker for Goldberg, GSE, RUNE, and CODEX save folders with Windows toast notifications and a FastAPI dashboard."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "watchdog>=4.0.0",
+    "winotify>=1.1.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.30.0",
+    "jinja2>=3.1.0",
+    "python-multipart>=0.0.9",
+    "httpx>=0.27.0",
+    "pystray>=0.19.5",
+    "pillow>=10.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "bandit>=1.8.0",
+    "pip-audit>=2.8.0",
+    "pyinstaller>=6.10.0",
+]
+
+[project.scripts]
+achievement-tracker = "achievement_tracker.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

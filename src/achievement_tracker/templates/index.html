@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <style id="custom-user-ui-style"></style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0V4z"/>
+            <path d="M7 6H4a2 2 0 0 0-2 2v1a3 3 0 0 0 3 3h2"/>
+            <path d="M17 6h3a2 2 0 0 1 2 2v1a3 3 0 0 1-3 3h-2"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Offline Achievement Tracker</h1>
+          <p class="subtitle">Goldberg · GSE · RUNE · CODEX — Local SQLite Vault</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span id="live-pill" class="live-pill offline">
+          <span class="dot"></span>
+          <span id="live-pill-text">Connecting...</span>
+        </span>
+        <span id="account-user-chip" class="account-chip hidden"></span>
+        <a id="account-login-link" class="btn btn-gold-outline hidden" href="/login">Sign In / ID (Optional)</a>
+        <button id="btn-logout" class="btn btn-ghost hidden" type="button">Sign Out</button>
+        <button id="btn-social-overlay" class="btn btn-ghost" type="button" title="Open Chat, Voice Call &amp; Music (Shift+Tab)">Chat &amp; Music (Shift+Tab)</button>
+        <button id="btn-profile" class="btn btn-ghost" type="button">Customize Profile</button>
+        <button id="btn-uicode" class="btn btn-ghost" type="button">UI Code</button>
+        <button id="btn-share" class="btn btn-share" type="button">Share &amp; Watch</button>
+        <button id="btn-watchers" class="btn btn-ghost" type="button">Watch Folders</button>
+        <button id="btn-settings" class="btn btn-ghost" type="button">Settings</button>
+        <button id="btn-test-toast" class="btn btn-ghost" type="button">Test Toast</button>
+        <button id="btn-sync-metadata" class="btn btn-ghost" type="button" title="Fetch official game titles, cover art, and optional achievement icons from Steam">Sync Metadata</button>
+        <button id="btn-rescan" class="btn btn-primary" type="button">Rescan Saves</button>
+      </div>
+    </header>
+
+    <!-- Custom Player Profile Hero -->
+    <section id="profile-hero" class="profile-hero preset-nebula" aria-label="Player Profile Showcase">
+      <div id="profile-bg-layer" class="profile-bg-layer"></div>
+      <div id="profile-dim-layer" class="profile-dim-layer"></div>
+      <div class="profile-hero-inner">
+        <div class="profile-identity">
+          <div id="profile-avatar-box" class="profile-avatar frame-gold" title="Click to customize profile"></div>
+          <div class="profile-meta">
+            <div class="profile-name-row">
+              <h2 id="profile-display-name">Player One</h2>
+              <span id="profile-handle-tag" class="profile-handle">#TROPHY</span>
+              <span id="profile-title-badge" class="profile-title-pill">Achievement Hunter</span>
+            </div>
+            <p id="profile-bio-text" class="profile-bio">Tracking offline &amp; DRM-free PC game unlocks.</p>
+            <div class="profile-meta-bottom">
+              <span class="profile-status-line"><span class="dot"></span><span id="profile-status-text">Hunting Achievements</span></span>
+              <div class="profile-quick-actions">
+                <button id="btn-hero-edit-profile" class="mini-pill-btn" type="button">Edit Avatar / BG</button>
+                <button id="btn-hero-uicode" class="mini-pill-btn" type="button">Edit App UI Code</button>
+                <button id="btn-hero-share" class="mini-pill-btn mini-pill-accent" type="button">Share Showcase</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="profile-side-col">
+          <div class="pinned-header-row">
+            <span class="pinned-label">Featured Games</span>
+            <span id="profile-safe-badge" class="safe-mode-pill hidden">Safe Mode (?safe=1)</span>
+          </div>
+          <div id="pinned-games-strip" class="pinned-strip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Custom Client HTML Widget Slot -->
+    <div id="custom-ui-widget-slot" class="custom-ui-widget-slot hidden"></div>
+
+    <section class="stats-grid" aria-label="Achievement Summary">
+      <article class="stat-card">
+        <span class="stat-label">Unlocked Achievements</span>
+        <div class="stat-value" id="stat-unlocked">0</div>
+        <span class="stat-meta" id="stat-completion">0% of 0 tracked</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Tracked Games</span>
+        <div class="stat-value" id="stat-games">0</div>
+        <span class="stat-meta" id="stat-games-meta">0 with unlocked entries</span>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Emulator Breakdown</span>
+        <div id="stat-emulators" class="emu-pills">
+          <span class="muted">No data yet</span>
+        </div>
+      </article>
+
+      <article class="stat-card">
+        <span class="stat-label">Latest Unlock</span>
+        <div class="stat-value stat-value-sm" id="stat-latest-time">—</div>
+        <span class="stat-meta" id="stat-latest-meta">Waiting for unlocks</span>
+      </article>
+    </section>
+
+    <main class="workspace">
+      <aside class="sidebar">
+        <div class="panel-header">
+          <h2>Games</h2>
+          <span id="games-count-badge" class="count-badge">0</span>
+        </div>
+        <div class="sidebar-search">
+          <input id="game-filter-input" type="search" placeholder="Filter AppID or game..." autocomplete="off">
+        </div>
+        <div id="games-list" class="games-list"></div>
+      </aside>
+
+      <section class="content-panel">
+        <div class="controls-bar">
+          <div class="status-tabs" role="tablist" aria-label="Achievement Status Filter">
+            <button class="tab-btn active" data-status="unlocked" type="button">Unlocked</button>
+            <button class="tab-btn" data-status="all" type="button">All</button>
+            <button class="tab-btn" data-status="in_progress" type="button">In Progress</button>
+            <button class="tab-btn" data-status="locked" type="button">Locked</button>
+          </div>
+
+          <div class="filter-inputs">
+            <input id="search-input" type="search" placeholder="Search achievements, IDs, descriptions..." autocomplete="off">
+            <select id="emulator-select" aria-label="Filter by emulator">
+              <option value="all">All Emulators</option>
+              <option value="Goldberg">Goldberg</option>
+              <option value="GSE">GSE</option>
+              <option value="RUNE">RUNE</option>
+              <option value="CODEX">CODEX</option>
+            </select>
+            <select id="sort-select" aria-label="Sort achievements">
+              <option value="recent">Recently Unlocked</option>
+              <option value="oldest">Oldest First</option>
+              <option value="rarest">Rarest First</option>
+              <option value="game">By Game</option>
+              <option value="name">By Name (A–Z)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="results-bar">
+          <span id="results-summary">Loading achievements...</span>
+          <div class="results-actions">
+            <button id="btn-spoiler-toggle" class="btn-sm-toggle" type="button" aria-pressed="false">Show Secret Spoilers</button>
+            <button id="btn-clear-game" class="link-btn hidden" type="button">Show all games</button>
+          </div>
+        </div>
+
+        <div id="selected-game-banner" class="selected-game-banner hidden"></div>
+
+        <div id="achievements-list" class="achievements-list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Customize Profile Modal -->
+  <div id="profile-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="profile-modal-title">
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <h3 id="profile-modal-title">Customize Player Profile</h3>
+        <button class="icon-close" data-close="profile-modal" type="button">&times;</button>
+      </div>
+      <form id="profile-form" class="modal-body modal-scroll">
+        <div class="client-scope-banner">
+          <strong>Client-Side Profile:</strong> Changes, uploaded photos, and themes save strictly in this browser/client and only show to you or viewers on your Share link. Other clients always start with the normal Default UI.
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="prof-display-name">Display Name</label>
+            <input id="prof-display-name" class="text-input" type="text" maxlength="48" placeholder="Player One">
+          </div>
+          <div>
+            <label class="field-label" for="prof-handle">Tag / Handle</label>
+            <input id="prof-handle" class="text-input" type="text" maxlength="28" placeholder="#TROPHY">
+          </div>
+          <div>
+            <label class="field-label" for="prof-title">Player Title</label>
+            <input id="prof-title" class="text-input" type="text" maxlength="64" placeholder="Achievement Hunter">
+          </div>
+          <div>
+            <label class="field-label" for="prof-status">Status Line</label>
+            <input id="prof-status" class="text-input" type="text" maxlength="80" placeholder="Hunting Achievements">
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label" for="prof-bio">Bio</label>
+          <textarea id="prof-bio" class="textarea-input" rows="2" maxlength="280" placeholder="Describe your build, favorite genres, or hunting goals..."></textarea>
+        </div>
+
+        <div class="media-editor-grid">
+          <div class="media-box">
+            <div class="media-box-header">
+              <strong>Profile Picture (Avatar)</strong>
+              <button id="btn-clear-avatar" class="mini-btn" type="button">Remove Photo</button>
+            </div>
+            <div class="avatar-upload-row">
+              <div id="prof-avatar-preview" class="profile-avatar profile-avatar-sm frame-gold"></div>
+              <div id="prof-avatar-dropzone" class="upload-dropzone">
+                <input id="prof-avatar-file" class="sr-only-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+                <div class="upload-actions-row">
+                  <label for="prof-avatar-file" class="btn btn-primary btn-sm-upload">Upload Profile Picture</label>
+                  <span id="prof-avatar-status" class="muted">Client-side only</span>
+                </div>
+                <span class="modal-hint">Drop an image here or click Upload (PNG, JPG, WEBP, or GIF, max 5 MB).</span>
+              </div>
+            </div>
+            <label class="field-label">Or Choose Avatar Badge</label>
+            <div id="prof-avatar-presets" class="chip-group"></div>
+            <label class="field-label" for="prof-avatar-frame">Avatar Frame</label>
+            <select id="prof-avatar-frame" class="text-input">
+              <option value="gold">Gold Crest</option>
+              <option value="neon">Neon Cyan</option>
+              <option value="emerald">Emerald Glow</option>
+              <option value="crimson">Crimson Edge</option>
+              <option value="minimal">Clean Minimal</option>
+              <option value="none">No Frame</option>
+            </select>
+          </div>
+
+          <div class="media-box">
+            <div class="media-box-header">
+              <strong>Profile Background</strong>
+              <button id="btn-clear-bg" class="mini-btn" type="button">Remove Image</button>
+            </div>
+            <div id="prof-bg-preview" class="bg-preview-strip preset-nebula"></div>
+            <div id="prof-bg-dropzone" class="upload-dropzone">
+              <input id="prof-bg-file" class="sr-only-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif">
+              <div class="upload-actions-row">
+                <label for="prof-bg-file" class="btn btn-ghost btn-sm-upload">Upload Background Image</label>
+                <span id="prof-bg-status" class="muted">Client-side only</span>
+              </div>
+              <span class="modal-hint">Drop banner artwork or click Upload (PNG/JPG/WEBP/GIF, max 12 MB).</span>
+            </div>
+            <label class="field-label">Or Choose Preset Backdrop</label>
+            <div id="prof-bg-presets" class="chip-group"></div>
+            <div class="form-grid-2">
+              <div>
+                <label class="field-label" for="prof-bg-mode">Background Fit</label>
+                <select id="prof-bg-mode" class="text-input">
+                  <option value="cover">Cover (Fill)</option>
+                  <option value="contain">Contain</option>
+                  <option value="tile">Tile</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="prof-accent-color">Accent Color</label>
+                <div class="color-row">
+                  <input id="prof-accent-color" class="color-input" type="color" value="#f5b942">
+                  <span id="prof-accent-hex" class="muted">#f5b942</span>
+                </div>
+              </div>
+            </div>
+            <div class="sliders-grid">
+              <label class="slider-label">
+                <span>Blur: <strong id="prof-blur-val">2px</strong></span>
+                <input id="prof-bg-blur" type="range" min="0" max="20" value="2">
+              </label>
+              <label class="slider-label">
+                <span>Darkness: <strong id="prof-dim-val">58%</strong></span>
+                <input id="prof-bg-dim" type="range" min="0" max="90" value="58">
+              </label>
+              <label class="slider-label">
+                <span>Card Opacity: <strong id="prof-opacity-val">88%</strong></span>
+                <input id="prof-card-opacity" type="range" min="35" max="100" value="88">
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" for="prof-unlock-chime">Unlock Audio Chime (Offline WebAudio)</label>
+            <div class="chime-picker-row">
+              <select id="prof-unlock-chime">
+                <option value="gold_fanfare">Gold Fanfare</option>
+                <option value="retro_coin">Retro 8-Bit Coin</option>
+                <option value="hollow_bell">Cathedral Bell</option>
+                <option value="crystal">Crystal Chord</option>
+                <option value="silent">Silent (Muted)</option>
+              </select>
+              <button id="btn-preview-chime" class="btn btn-ghost" type="button">Test Chime</button>
+            </div>
+          </div>
+          <div class="checkbox-field-wrap">
+            <span class="field-label">Spoiler Protection</span>
+            <label class="checkbox-inline" for="prof-hide-spoilers">
+              <input id="prof-hide-spoilers" type="checkbox" checked>
+              <span>Blur secret achievements by default on Watch links</span>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">Featured Games on Profile &amp; Shared Watch (up to 4)</label>
+          <div id="prof-pinned-picker" class="pinned-picker"></div>
+        </div>
+
+        <div id="profile-error" class="error-banner hidden"></div>
+        <div class="modal-footer modal-footer-between">
+          <button id="btn-reset-profile" class="btn btn-ghost" type="button">Reset Defaults</button>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="profile-modal" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save Profile</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- App UI Code Studio Modal -->
+  <div id="uicode-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="uicode-modal-title">
+    <div class="modal-card modal-card-xl">
+      <div class="modal-header">
+        <h3 id="uicode-modal-title">App UI Code Studio (Custom CSS &amp; HTML)</h3>
+        <button class="icon-close" data-close="uicode-modal" type="button">&times;</button>
+      </div>
+      <form id="uicode-form" class="modal-body modal-scroll">
+        <div class="client-scope-banner">
+          <strong>Client-Side UI Code:</strong> Custom CSS &amp; HTML exist strictly on your client (and viewers watching your Share link). Any other client starts with the clean normal Default UI. Add <code>?safe=1</code> to bypass custom code anytime.
+        </div>
+
+        <div class="preset-toolbar">
+          <span class="field-label">Full UI Themes:</span>
+          <div id="ui-preset-buttons" class="chip-group"></div>
+        </div>
+
+        <div class="suggestions-panel">
+          <div class="suggestions-header">
+            <span class="field-label">UI Suggestions (Click to Add to Your UI Code):</span>
+          </div>
+          <div id="ui-suggestions-list" class="suggestions-grid"></div>
+        </div>
+
+        <div class="toggle-strip">
+          <label class="check-pill"><input id="ui-code-enabled" type="checkbox" checked> Enable Custom UI Code</label>
+          <label class="check-pill"><input id="ui-apply-dashboard" type="checkbox" checked> Apply to Main App UI</label>
+          <label class="check-pill"><input id="ui-apply-watch" type="checkbox" checked> Apply to Shared Watch View</label>
+        </div>
+
+        <div class="code-editors-grid">
+          <div class="editor-col">
+            <label class="field-label" for="ui-custom-css">Custom App CSS</label>
+            <textarea id="ui-custom-css" class="textarea-input code-textarea" rows="11" placeholder=":root { --gold: #22d3ee; }&#10;.ach-card.earned { border-left: 4px solid var(--gold); }"></textarea>
+            <span class="modal-hint">Target <code>:root</code>, <code>.app-shell</code>, <code>.profile-hero</code>, <code>.stat-card</code>, <code>.ach-card</code>, or your custom HTML classes.</span>
+          </div>
+          <div class="editor-col">
+            <label class="field-label" for="ui-custom-html">Custom UI Widget HTML</label>
+            <textarea id="ui-custom-html" class="textarea-input code-textarea" rows="11" placeholder='<div class="my-banner">{{player_name}} — {{unlocked_count}} Unlocked ({{completion_pct}}%)</div>'></textarea>
+            <span class="modal-hint">
+              Live tokens: <code>&#123;&#123;player_name&#125;&#125;</code>, <code>&#123;&#123;handle&#125;&#125;</code>, <code>&#123;&#123;player_title&#125;&#125;</code>, <code>&#123;&#123;bio&#125;&#125;</code>, <code>&#123;&#123;status_text&#125;&#125;</code>, <code>&#123;&#123;unlocked_count&#125;&#125;</code>, <code>&#123;&#123;total_achievements&#125;&#125;</code>, <code>&#123;&#123;completion_pct&#125;&#125;</code>, <code>&#123;&#123;total_games&#125;&#125;</code>, <code>&#123;&#123;latest_game&#125;&#125;</code>
+            </span>
+          </div>
+        </div>
+
+        <div class="preview-box">
+          <div class="preview-header">
+            <span class="field-label">Sanitized Widget Preview</span>
+            <button id="btn-preview-uicode" class="mini-btn" type="button">Refresh Preview</button>
+          </div>
+          <div id="ui-code-preview" class="ui-preview-stage">
+            <span class="muted">Click Refresh Preview or Save &amp; Apply to render your widget.</span>
+          </div>
+        </div>
+
+        <div id="uicode-error" class="error-banner hidden"></div>
+        <div class="modal-footer modal-footer-between">
+          <button id="btn-reset-uicode" class="btn btn-ghost" type="button">Clear Custom Code</button>
+          <div class="footer-right">
+            <button class="btn btn-ghost" data-close="uicode-modal" type="button">Cancel</button>
+            <button class="btn btn-primary" type="submit">Save &amp; Apply UI Code</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Share & Watch Modal -->
+  <div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="share-modal-title">Share Profile &amp; Live Watch</h3>
+        <button class="icon-close" data-close="share-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body modal-scroll">
+        <div class="client-scope-banner">
+          <strong>Client-Scoped Watch Share:</strong> Your Watch Link &amp; exported showcase include only <em>your</em> client profile pic, background, and custom UI code—other clients keep the normal Default UI.
+        </div>
+        <div id="share-account-note" class="client-scope-banner"></div>
+        <div class="share-card-section">
+          <div class="share-section-head">
+            <h4>1. Portable Showcase File (Works Everywhere)</h4>
+          </div>
+          <p class="modal-hint">
+            Download one self-contained <code>.html</code> showcase with your custom avatar, background, custom UI code, stats, and achievements embedded. Send it to any player on Discord/WhatsApp to open offline in any browser.
+          </p>
+          <div class="share-btn-row">
+            <button id="btn-download-share-html" class="btn btn-primary" type="button">Download .html Showcase</button>
+            <button id="btn-open-local-watch" class="btn btn-ghost" type="button">Open Watch View</button>
+          </div>
+        </div>
+
+        <div class="share-card-section">
+          <div class="share-section-head">
+            <h4>2. Live Spectator Watch Mode (Real-Time Stream)</h4>
+            <span id="share-live-status" class="emu-badge">LAN Offline</span>
+          </div>
+          <p class="modal-hint">
+            Viewers on your Watch Link see a read-only view of your custom profile + live unlock notifications without access to your settings, save paths, or edit controls.
+          </p>
+
+          <label class="field-label" for="share-local-url">Local / OBS Browser Source / Tunnel URL</label>
+          <div class="copy-row">
+            <input id="share-local-url" class="text-input code-mono" type="text" readonly>
+            <button id="btn-copy-local-url" class="btn btn-ghost" type="button">Copy</button>
+          </div>
+
+          <div id="share-lan-row" class="hidden">
+            <label class="field-label" for="share-lan-url">Live LAN Watch URL (Same Wi-Fi / Network)</label>
+            <div class="copy-row">
+              <input id="share-lan-url" class="text-input code-mono" type="text" readonly>
+              <button id="btn-copy-lan-url" class="btn btn-ghost" type="button">Copy LAN</button>
+            </div>
+          </div>
+
+          <div class="share-btn-row">
+            <button id="btn-toggle-live-share" class="btn btn-share" type="button">Start Live LAN Watch</button>
+            <button id="btn-rotate-share-token" class="btn btn-ghost" type="button">Rotate Link Token</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Watch Folders Modal -->
+  <div id="watchers-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="watchers-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="watchers-title">Monitored Save Directories</h3>
+        <button class="icon-close" data-close="watchers-modal" type="button">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">The background <code>watchdog</code> observer automatically tracks these Goldberg, GSE, RUNE, and CODEX save roots.</p>
+        <div id="watchers-list" class="watchers-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rename Game Modal -->
+  <div id="rename-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="rename-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="rename-title">Rename Game</h3>
+        <button class="icon-close" data-close="rename-modal" type="button">&times;</button>
+      </div>
+      <form id="rename-form" class="modal-body">
+        <input type="hidden" id="rename-app-id">
+        <label class="field-label" for="rename-input">Display Name for App <span id="rename-app-label"></span></label>
+        <input id="rename-input" class="text-input" type="text" placeholder="e.g. ELDEN RING, Hollow Knight..." maxlength="200">
+        <p class="modal-hint">Leave blank to revert to <code>App &lt;AppID&gt;</code>. Stored offline in <code>tracker.db</code>.</p>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close="rename-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Save Name</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Schema Modal -->
+  <div id="schema-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="schema-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="schema-title">Import Achievement Schema</h3>
+        <button class="icon-close" data-close="schema-modal" type="button">&times;</button>
+      </div>
+      <form id="schema-form" class="modal-body">
+        <input type="hidden" id="schema-app-id">
+        <p class="modal-hint">
+          Optional offline metadata enrichment for App <strong id="schema-app-label"></strong>:
+          upload or paste a Goldberg <code>steam_settings/achievements.json</code> file to map cryptic achievement IDs to display names and descriptions.
+        </p>
+        <label class="field-label" for="schema-file">Choose JSON file</label>
+        <input id="schema-file" class="file-input" type="file" accept=".json,application/json">
+        <label class="field-label" for="schema-textarea">Or paste JSON content</label>
+        <textarea id="schema-textarea" class="textarea-input" rows="8" placeholder='[{"name": "ACH04", "displayName": "First Steps", "description": "..."}]'></textarea>
+        <div id="schema-error" class="error-banner hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close="schema-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">Import Metadata</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="settings-title">Settings (Local Only)</h3>
+        <button class="icon-close" data-close="settings-modal" type="button">&times;</button>
+      </div>
+      <form id="settings-form" class="modal-body">
+        <p class="modal-hint">
+          Optional <strong>Steam Web API Key</strong> (<code>STEAM_API_KEY</code>) enables fetching official achievement titles, descriptions, and icons via <code>GetSchemaForGame</code>. Saved strictly in local <code>config.json</code>—never bundled or shared. Everything works offline without a key.
+        </p>
+        <div class="settings-status-row">
+          <span class="field-label">Current Status:</span>
+          <span id="settings-key-status" class="emu-badge">Checking...</span>
+        </div>
+        <label class="field-label" for="steam-api-key-input">Steam Web API Key</label>
+        <input id="steam-api-key-input" class="text-input" type="password" placeholder="Enter 32-char Steam Web API key..." autocomplete="off" maxlength="128">
+        <div id="settings-error" class="error-banner hidden"></div>
+        <div class="modal-footer">
+          <button id="btn-clear-api-key" class="btn btn-ghost" type="button">Clear Saved Key</button>
+          <button class="btn btn-ghost" data-close="settings-modal" type="button">Close</button>
+          <button class="btn btn-primary" type="submit">Save Key</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Shift+Tab Social Hub (Live Chat, Voice Call & Music) -->
+  <div id="social-overlay" class="social-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="social-overlay-title">
+    <div class="social-overlay-card">
+      <div class="modal-header">
+        <div class="social-title-row">
+          <h3 id="social-overlay-title">Social Hub · Chat, Call &amp; Music</h3>
+          <span class="kbd-hint">Shift + Tab</span>
+        </div>
+        <button id="btn-close-social" class="icon-close" type="button">&times;</button>
+      </div>
+      <div id="social-auth-banner" class="client-scope-banner hidden">
+        <strong>Account Required for Chat &amp; Calls:</strong> <a class="link-btn" href="/login">Sign in or create an account</a> to chat or join voice calls. (Music works in Guest Mode too.)
+      </div>
+      <div class="social-grid">
+        <section class="social-panel social-chat-panel">
+          <div class="social-panel-head">
+            <h4>Live Chat</h4>
+            <span id="chat-identity-badge" class="emu-badge">Guest</span>
+          </div>
+          <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" class="text-input" type="text" maxlength="500" placeholder="Type a message (Enter to send)..." autocomplete="off">
+            <button class="btn btn-primary" type="submit">Send</button>
+          </form>
+        </section>
+
+        <div class="social-side-stack">
+          <section class="social-panel">
+            <div class="social-panel-head">
+              <h4>Voice Call (WebRTC)</h4>
+              <span id="call-status-pill" class="emu-badge">Idle</span>
+            </div>
+            <p class="modal-hint">Peer-to-peer browser audio over local signaling. Allow microphone access when prompted.</p>
+            <div class="share-btn-row">
+              <button id="btn-call-join" class="btn btn-primary" type="button">Join Call</button>
+              <button id="btn-call-mute" class="btn btn-ghost hidden" type="button">Mute Mic</button>
+              <button id="btn-call-hangup" class="btn btn-ghost hidden" type="button">End Call</button>
+            </div>
+            <audio id="call-remote-audio" autoplay playsinline></audio>
+          </section>
+
+          <section class="social-panel">
+            <div class="social-panel-head">
+              <h4>Music System</h4>
+              <span id="music-status-pill" class="emu-badge">Paused</span>
+            </div>
+            <select id="music-track-select" aria-label="Select music track">
+              <option value="obsidian_lofi">Obsidian Lo-Fi (Offline Synth)</option>
+              <option value="cathedral_drone">Cathedral Drone (Offline Synth)</option>
+              <option value="cyber_pulse">Cyber Synthwave (Offline Synth)</option>
+              <option value="emerald_pad">Emerald Ambient (Offline Synth)</option>
+              <option value="local_file">Custom Local Audio File...</option>
+            </select>
+            <input id="music-file-input" class="hidden" type="file" accept="audio/*">
+            <div class="music-controls-row">
+              <button id="btn-music-toggle" class="btn btn-share" type="button">Play Music</button>
+              <label class="music-vol-label">
+                <span>Vol</span>
+                <input id="music-volume" type="range" min="0" max="100" value="45">
+              </label>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

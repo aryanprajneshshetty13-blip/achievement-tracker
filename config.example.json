@@ -1,0 +1,16 @@
+{
+  "db_path": "tracker.db",
+  "host": "127.0.0.1",
+  "port": 8765,
+  "toast_enabled": true,
+  "toast_app_id": "Achievement Tracker",
+  "debounce_seconds": 0.25,
+  "metadata_delay_seconds": 1.5,
+  "steam_api_key": "",
+  "extra_watch_dirs": [
+    {
+      "emulator": "Goldberg",
+      "path": "D:\\Games\\CustomSaves\\Goldberg"
+    }
+  ]
+}

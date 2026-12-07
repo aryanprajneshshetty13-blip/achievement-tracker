@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+build/
+dist/
+src/achievement_tracker/static/covers/
+src/achievement_tracker/static/icons/
+covers/
+icons/
+tracker.db*
+*.log
+config.json
+profile/
+src/achievement_tracker/static/profile/
