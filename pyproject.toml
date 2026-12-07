@@ -31,6 +31,12 @@ dev = [
 [project.scripts]
 achievement-tracker = "achievement_tracker.cli:main"
 
+[project.urls]
+Homepage = "https://aryanprajneshshetty13-blip.github.io/achievement-tracker/"
+Repository = "https://github.com/aryanprajneshshetty13-blip/achievement-tracker"
+Releases = "https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases"
+Issues = "https://github.com/aryanprajneshshetty13-blip/achievement-tracker/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 

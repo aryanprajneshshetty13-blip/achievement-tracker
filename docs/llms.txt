@@ -9,6 +9,9 @@
 - **Profile Customization, Chimes & UI Code Studio**: Browser-isolated avatars/backgrounds, synthesized offline Web Audio unlock chimes, and a sanitized CSS/HTML UI Code Studio.
 - **Spectator Sharing & Social Hub (`Shift+Tab`)**: Standalone CSP-hashed `.html` showcase exports, read-only LAN spectator watch links, optional `scrypt`-hashed player accounts, account-gated live chat & WebRTC voice calls, and an offline/local music player.
 
-## Tech Stack
+## Tech Stack & Links
 - Python 3.11+, FastAPI, Uvicorn, SQLite3, Watchdog, Winotify, Pillow, Pystray, PyInstaller.
 - License: MIT
+- Website: https://aryanprajneshshetty13-blip.github.io/achievement-tracker/
+- Repository: https://github.com/aryanprajneshshetty13-blip/achievement-tracker
+- Latest Windows Release (`AchievementTracker.exe`): https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest
