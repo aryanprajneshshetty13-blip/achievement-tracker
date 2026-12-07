@@ -59,4 +59,5 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     icon="src/achievement_tracker/assets/trophy.ico",
+    version="version_info.txt",
 )

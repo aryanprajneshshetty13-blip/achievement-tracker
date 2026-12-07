@@ -2,6 +2,11 @@
 
 All notable changes to **Offline PC Achievement Tracker** are documented in this file.
 
+## [0.1.2] - 2026-12-07
+
+### Added
+- Embedded Windows PE version metadata (`version_info.txt`: `CompanyName`, `ProductName`, `FileDescription`, `LegalCopyright`, `FileVersion`) into `AchievementTracker.exe` builds so Windows File Properties → Details and Task Manager identify **Aryan Prajnesh Shetty** and **Offline PC Achievement Tracker** cleanly.
+
 ## [0.1.1] - 2026-12-07
 
 ### Added
