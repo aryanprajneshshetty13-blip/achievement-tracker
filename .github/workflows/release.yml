@@ -1,0 +1,63 @@
+name: Release Windows Binary
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package and dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Verify tests and Bandit before building
+        run: |
+          pytest tests -q --tb=short
+          bandit -r src -q
+
+      - name: Build AchievementTracker.exe
+        run: pyinstaller --clean --noconfirm achievement-tracker.spec
+
+      - name: Generate SHA-256 checksum
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash ".\dist\AchievementTracker.exe" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  AchievementTracker.exe" | Set-Content -Path ".\dist\AchievementTracker.exe.sha256" -Encoding ascii
+
+      - name: Publish GitHub Release assets (on tag push)
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag `
+              ".\dist\AchievementTracker.exe" `
+              ".\dist\AchievementTracker.exe.sha256" `
+              --title $tag `
+              --generate-notes
+          } else {
+            gh release upload $tag `
+              ".\dist\AchievementTracker.exe" `
+              ".\dist\AchievementTracker.exe.sha256" `
+              --clobber
+          }

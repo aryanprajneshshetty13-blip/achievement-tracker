@@ -150,6 +150,54 @@ h1 {
   gap: 8px;
 }
 
+.quickstart a {
+  color: var(--gold-bright);
+}
+
+.preview-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 18px;
+  margin: 0 0 36px;
+}
+
+.preview-card {
+  margin: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-card img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-bottom: 1px solid var(--border);
+}
+
+.preview-card figcaption {
+  padding: 12px 16px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.preview-card figcaption strong {
+  color: var(--gold-bright);
+}
+
+.updates-box {
+  margin-top: 20px;
+}
+
+.updates-box p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
 .footer {
   padding: 36px 20px 44px;
   text-align: center;

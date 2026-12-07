@@ -81,6 +81,8 @@ def test_login_page_csp_and_animated_assets(tmp_path: Path) -> None:
     assert 'id="form-signin"' in page.text
     assert 'id="form-signup"' in page.text
     assert 'id="unlock-banner"' in page.text
+    assert "Welcome back, champ!" in page.text
+    assert "Wanna be friends?" in page.text
     assert "onclick=" not in page.text.lower()
     assert "onerror=" not in page.text.lower()
 

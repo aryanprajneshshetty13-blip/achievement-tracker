@@ -225,10 +225,14 @@
     if (spin) spin.classList.toggle("hidden", !isLoading);
   }
 
-  function triggerUnlockTransition(user) {
+  function triggerUnlockTransition(user, mode) {
     crestWrap.classList.add("unlocked");
     authCard.classList.add("entering-vault");
-    unlockWelcomeName.textContent = `Welcome, ${user?.display_name || "Hunter"}`;
+    const displayName = user?.display_name || "Champ";
+    unlockWelcomeName.textContent =
+      mode === "signup"
+        ? `Welcome aboard, ${displayName}!`
+        : `Welcome back, champ — ${displayName}!`;
     unlockBanner.classList.remove("hidden");
     playVaultUnlockFanfare();
     setTimeout(() => {
@@ -262,7 +266,7 @@
         showFormError(errEl, data.detail || "Sign in failed.");
         return;
       }
-      triggerUnlockTransition(data.user);
+      triggerUnlockTransition(data.user, "signin");
     } catch (_) {
       showFormError(errEl, "Unable to reach local vault server.");
     } finally {
@@ -316,7 +320,7 @@
         showFormError(errEl, data.detail || "Could not create account.");
         return;
       }
-      triggerUnlockTransition(data.user);
+      triggerUnlockTransition(data.user, "signup");
     } catch (_) {
       showFormError(errEl, "Unable to reach local vault server.");
     } finally {

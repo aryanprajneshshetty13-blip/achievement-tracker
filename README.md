@@ -1,8 +1,10 @@
 # Offline & DRM-Free PC Game Achievement Tracker
 
-**[Website](https://aryanprajneshshetty13-blip.github.io/achievement-tracker/)** · **[Download v0.1.0 (`AchievementTracker.exe`)](https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest)** · **[GitHub Repository](https://github.com/aryanprajneshshetty13-blip/achievement-tracker)**
+**[Website](https://aryanprajneshshetty13-blip.github.io/achievement-tracker/)** · **[Mirror (Vercel)](https://achievement-tracker-one.vercel.app/)** · **[Download Latest (`AchievementTracker.exe`)](https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest)** · **[GitHub Repository](https://github.com/aryanprajneshshetty13-blip/achievement-tracker)**
 
 A lightweight, 100% offline Windows achievement tracker and local web dashboard for **DRM-free and emulator-backed PC games** (**Goldberg SteamEmu**, **GSE / Goldberg Fork**, **RUNE**, and **CODEX**).
+
+![Offline Achievement Tracker Dashboard Preview](docs/preview-dashboard.png)
 
 No cloud accounts, no telemetry, no external CDNs, and no network exposure—everything runs locally on your machine, writes to a single portable SQLite vault (`tracker.db`), triggers native Windows 10/11 toast notifications via `winotify`, and binds its FastAPI dashboard strictly to `127.0.0.1`.
 
@@ -33,11 +35,13 @@ No cloud accounts, no telemetry, no external CDNs, and no network exposure—eve
 
 ## Quick Start (Standalone `.exe` Release)
 
-1. Download `AchievementTracker.exe` from the **[GitHub Releases](https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest)** page into any folder.
+1. Download `AchievementTracker.exe` (and optional `.sha256` checksum) from the **[GitHub Releases](https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest)** page into any folder.
 2. **Double-click `AchievementTracker.exe`** (no terminal window):
    - Automatically starts the background save watcher and local FastAPI dashboard on `http://127.0.0.1:8765`.
    - Opens the dashboard in your default browser and places a trophy icon in the Windows system tray (**Open Dashboard** / **Quit**).
    - Double-clicking `AchievementTracker.exe` again while it is already running in the tray simply opens your dashboard tab.
+
+> **Windows Defender SmartScreen note**: Because `AchievementTracker.exe` is an unsigned open-source PyInstaller build, Windows may show *"Windows protected your PC"* on first launch. Click **More info → Run anyway**, verify the published SHA-256 hash, or [run directly from source](#running-from-source).
 
 `tracker.db` is created automatically beside `AchievementTracker.exe` (or at the path set via `--db`).
 
@@ -92,3 +96,9 @@ The standalone executable is written to `dist\AchievementTracker.exe`.
   .\.venv\Scripts\bandit.exe -r src/ -x .venv
   .\.venv\Scripts\pip-audit.exe
   ```
+
+## Project Docs
+
+- [Changelog](CHANGELOG.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)

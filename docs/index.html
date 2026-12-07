@@ -9,17 +9,25 @@
   <meta property="og:description" content="Track DRM-free &amp; emulator-backed PC game achievements locally in SQLite with Windows toast popups, rarity tiers, spoiler protection, and custom UI themes.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://aryanprajneshshetty13-blip.github.io/achievement-tracker/">
+  <meta property="og:image" content="https://aryanprajneshshetty13-blip.github.io/achievement-tracker/og-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <link rel="canonical" href="https://aryanprajneshshetty13-blip.github.io/achievement-tracker/">
   <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Offline PC Achievement Tracker">
+  <meta name="twitter:description" content="100% offline Windows achievement tracker &amp; local FastAPI dashboard for Goldberg, GSE, RUNE, and CODEX saves.">
+  <meta name="twitter:image" content="https://aryanprajneshshetty13-blip.github.io/achievement-tracker/og-preview.png">
   <link rel="stylesheet" href="styles.css">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "Offline PC Achievement Tracker",
-    "softwareVersion": "0.1.0",
+    "softwareVersion": "0.1.1",
     "url": "https://aryanprajneshshetty13-blip.github.io/achievement-tracker/",
-    "downloadUrl": "https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/download/v0.1.0/AchievementTracker.exe",
+    "downloadUrl": "https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest/download/AchievementTracker.exe",
+    "image": "https://aryanprajneshshetty13-blip.github.io/achievement-tracker/og-preview.png",
+    "screenshot": "https://aryanprajneshshetty13-blip.github.io/achievement-tracker/preview-dashboard.png",
     "codeRepository": "https://github.com/aryanprajneshshetty13-blip/achievement-tracker",
     "operatingSystem": "Windows 10, Windows 11",
     "applicationCategory": "GameApplication",
@@ -46,7 +54,7 @@
         get native Windows 10/11 unlock toasts, track Steam global rarity tiers, and share CSP-hardened showcases—with zero telemetry or cloud lock-in.
       </p>
       <div class="cta-row">
-        <a class="btn btn-primary" href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest">Download Windows .exe (v0.1.0)</a>
+        <a class="btn btn-primary" href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest">Download Windows .exe (v0.1.1)</a>
         <a class="btn btn-ghost" href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker">View on GitHub</a>
         <a class="btn btn-ghost" href="llms.txt">Read llms.txt</a>
       </div>
@@ -73,13 +81,33 @@
       </article>
     </section>
 
+    <section class="preview-gallery" aria-label="Interface Previews">
+      <figure class="preview-card">
+        <img src="preview-dashboard.png" alt="Offline PC Achievement Tracker main dashboard showing tracked games, rarity badges, and unlocked trophies" loading="lazy">
+        <figcaption><strong>Local Steam-Style Dashboard</strong> — Rarity tiers, secret spoiler blur, custom profiles, and real-time save watcher.</figcaption>
+      </figure>
+      <figure class="preview-card">
+        <img src="preview-login.png" alt="Achievement Vault optional player login and create account screen" loading="lazy">
+        <figcaption><strong>Optional Vault ID</strong> — Local scrypt-protected account for spectator links and Shift+Tab social chat.</figcaption>
+      </figure>
+    </section>
+
     <section id="quick-start" class="quickstart">
       <h2>Quick Start</h2>
       <ol>
-        <li>Download <code>AchievementTracker.exe</code> from the <a href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest">GitHub Releases page</a>.</li>
+        <li>Download <code>AchievementTracker.exe</code> (and verify its SHA-256 checksum) from the <a href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker/releases/latest">GitHub Releases page</a>.</li>
         <li>Double-click <code>AchievementTracker.exe</code>—it launches quietly in your Windows system tray and opens <code>http://127.0.0.1:8765</code>.</li>
+        <li><strong>Windows SmartScreen note:</strong> Because the standalone <code>.exe</code> is built with PyInstaller and currently unsigned, Windows may prompt on first run—click <strong>More info &rarr; Run anyway</strong>, or run directly from Python source.</li>
         <li>Optionally click <strong>Sync Metadata</strong> to cache game titles, covers, icons, and Steam global rarity tiers locally.</li>
       </ol>
+    </section>
+
+    <section id="updates" class="quickstart updates-box">
+      <h2>Stay Updated on Future Drops</h2>
+      <p>
+        Building new features next! Click <strong>Watch &rarr; Custom &rarr; Releases</strong> on the
+        <a href="https://github.com/aryanprajneshshetty13-blip/achievement-tracker">GitHub Repository</a> to get notified automatically whenever a new Windows release ships, or star the repo to support development.
+      </p>
     </section>
   </main>
 

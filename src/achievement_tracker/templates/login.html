@@ -68,7 +68,11 @@
 
       <div class="panels-viewport" id="panels-viewport">
         <!-- Sign In Form -->
-        <form id="form-signin" class="auth-panel active" novalidate>
+        <form id="form-signin" class="auth-panel{{ '' if user_count == 0 else ' active' }}" novalidate>
+          <div class="auth-panel-note" id="signin-friendly-note">
+            <strong>Welcome back, champ!</strong> Ready to unlock your trophies and pick up where you left off?
+          </div>
+
           <div class="field-group">
             <label for="signin-email">Email ID</label>
             <div class="input-shell">
@@ -100,7 +104,11 @@
         </form>
 
         <!-- Create Account Form -->
-        <form id="form-signup" class="auth-panel" novalidate>
+        <form id="form-signup" class="auth-panel{{ ' active' if user_count == 0 else '' }}" novalidate>
+          <div class="auth-panel-note auth-panel-note-friend" id="signup-friendly-note">
+            <strong>Wanna be friends?</strong> Create your account &amp; share your email for future updates and community features. Your local Vault ID stays offline on your PC—you can also join our updates list on the site!
+          </div>
+
           <div class="field-group">
             <label for="signup-name">Player Display Name</label>
             <div class="input-shell">
