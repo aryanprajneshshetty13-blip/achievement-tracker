@@ -341,12 +341,35 @@
   async function loadGames() {
     const data = await apiJson("/api/games");
     state.games = data.games || [];
+    syncEmulatorSelectOptions();
     renderGames();
+  }
+
+  function syncEmulatorSelectOptions() {
+    if (!els.emulatorSelect) return;
+    const base = ["Goldberg", "GSE", "RUNE", "CODEX", "STEAMRIP"];
+    const discovered = state.games
+      .map((g) => String(g.emulator || "").trim())
+      .filter((emu) => emu && !base.includes(emu));
+    const options = ["all", ...base, ...Array.from(new Set(discovered)).sort()];
+    const current = state.emulator || "all";
+    els.emulatorSelect.innerHTML = options
+      .map((val) => {
+        const label = val === "all" ? "All Save Types" : val;
+        return `<option value="${escapeHtml(val)}">${escapeHtml(label)}</option>`;
+      })
+      .join("");
+    els.emulatorSelect.value = options.includes(current) ? current : "all";
+    state.emulator = els.emulatorSelect.value;
   }
 
   function renderGames() {
     const term = state.gameFilter.trim().toLowerCase();
+    const emuFilter = String(state.emulator || "all").trim().toLowerCase();
     const filtered = state.games.filter((g) => {
+      if (emuFilter !== "all" && String(g.emulator || "").trim().toLowerCase() !== emuFilter) {
+        return false;
+      }
       if (!term) return true;
       return (
         g.app_id.toLowerCase().includes(term) ||
@@ -760,27 +783,31 @@
   }
 
   async function openWatchersModal() {
-    const data = await apiJson("/api/watchers");
-    const container = document.getElementById("watchers-list");
-    container.innerHTML = (data.targets || [])
-      .map((t) => {
-        const statusLabel = t.watching
-          ? `<span class="emu-badge emu-gse">Watching</span>`
-          : t.exists
-          ? `<span class="emu-badge emu-codex">Exists</span>`
-          : `<span class="emu-badge">Not Found</span>`;
-        return `
-          <div class="watcher-row">
-            <div>
-              <div><strong>${escapeHtml(t.emulator)}</strong></div>
-              <div class="watcher-path">${escapeHtml(t.path)}</div>
+    try {
+      const data = await apiJson("/api/watchers");
+      const container = document.getElementById("watchers-list");
+      container.innerHTML = (data.targets || [])
+        .map((t) => {
+          const statusLabel = t.watching
+            ? `<span class="emu-badge emu-gse">Watching</span>`
+            : t.exists
+            ? `<span class="emu-badge emu-codex">Exists</span>`
+            : `<span class="emu-badge">Not Found</span>`;
+          return `
+            <div class="watcher-row">
+              <div>
+                <div><strong>${escapeHtml(t.emulator)}</strong></div>
+                <div class="watcher-path">${escapeHtml(t.path)}</div>
+              </div>
+              ${statusLabel}
             </div>
-            ${statusLabel}
-          </div>
-        `;
-      })
-      .join("");
-    openModal("watchers-modal");
+          `;
+        })
+        .join("");
+      openModal("watchers-modal");
+    } catch (err) {
+      showInAppToast("Watch Folders Error", err.message);
+    }
   }
 
   function openRenameModal(appId) {
@@ -886,6 +913,13 @@
 
   els.emulatorSelect.addEventListener("change", () => {
     state.emulator = els.emulatorSelect.value;
+    if (state.selectedAppId !== "all" && state.emulator !== "all") {
+      const selected = state.games.find((g) => g.app_id === state.selectedAppId);
+      if (selected && String(selected.emulator || "").trim().toLowerCase() !== state.emulator.toLowerCase()) {
+        state.selectedAppId = "all";
+      }
+    }
+    renderGames();
     loadAchievements();
   });
 
@@ -1492,15 +1526,16 @@
     }
   });
 
-  document.getElementById("btn-sync-metadata").addEventListener("click", async () => {
+  document.getElementById("btn-sync-metadata").addEventListener("click", async (e) => {
     const btn = document.getElementById("btn-sync-metadata");
+    const force = Boolean(e && e.shiftKey);
     btn.disabled = true;
-    btn.textContent = "Syncing...";
+    btn.textContent = force ? "Refreshing All..." : "Syncing...";
     try {
-      const res = await apiJson("/api/metadata/sync?force=true", { method: "POST" });
+      const res = await apiJson(`/api/metadata/sync?force=${force ? "true" : "false"}`, { method: "POST" });
       let rarityRes = null;
       try {
-        rarityRes = await apiJson("/api/metadata/rarity?force=true", { method: "POST" });
+        rarityRes = await apiJson(`/api/metadata/rarity?force=${force ? "true" : "false"}`, { method: "POST" });
       } catch (_) {}
       await refreshAll();
       if (res.rate_limited || rarityRes?.rate_limited) {
@@ -1512,6 +1547,11 @@
         showInAppToast(
           "Offline Mode",
           "Steam Storefront unreachable. Existing cached names, covers, and icons remain intact."
+        );
+      } else if (!force && res.checked === 0 && (res.schemas_checked || 0) === 0 && (!rarityRes || rarityRes.checked === 0)) {
+        showInAppToast(
+          "Metadata Up to Date",
+          "All tracked games already have cached titles, icons, and rarity. Hold Shift + click Sync Metadata to force refresh all from Steam."
         );
       } else {
         const rarityNote = rarityRes && rarityRes.achievements_updated > 0

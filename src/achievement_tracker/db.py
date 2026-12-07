@@ -268,6 +268,22 @@ class TrackerDB:
                     "ALTER TABLE watch_shares ADD COLUMN owner_user_id INTEGER DEFAULT NULL"
                 )
 
+            user_cols = {
+                str(row["name"])
+                for row in conn.execute("PRAGMA table_info(users)").fetchall()
+            }
+            if "role" not in user_cols:
+                conn.execute(
+                    "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'player'"
+                )
+            admin_row = conn.execute(
+                "SELECT COUNT(*) AS cnt FROM users WHERE role = 'admin'"
+            ).fetchone()
+            if admin_row is not None and int(admin_row["cnt"] or 0) == 0:
+                conn.execute(
+                    "UPDATE users SET role = 'admin' WHERE id = (SELECT MIN(id) FROM users)"
+                )
+
             # Backfill achievements.hidden from already-cached schema_definitions safely.
             conn.execute(
                 """

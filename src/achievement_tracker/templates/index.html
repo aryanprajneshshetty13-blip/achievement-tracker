@@ -39,7 +39,7 @@
         <button id="btn-watchers" class="btn btn-ghost" type="button">Watch Folders</button>
         <button id="btn-settings" class="btn btn-ghost" type="button">Settings</button>
         <button id="btn-test-toast" class="btn btn-ghost" type="button">Test Toast</button>
-        <button id="btn-sync-metadata" class="btn btn-ghost" type="button" title="Fetch official game titles, cover art, and optional achievement icons from Steam">Sync Metadata</button>
+        <button id="btn-sync-metadata" class="btn btn-ghost" type="button" title="Fetch missing titles, cover art, icons, and rarity from Steam (Shift+Click to force refresh all)">Sync Metadata</button>
         <button id="btn-rescan" class="btn btn-primary" type="button">Rescan Saves</button>
       </div>
     </header>
@@ -131,12 +131,13 @@
 
           <div class="filter-inputs">
             <input id="search-input" type="search" placeholder="Search achievements, IDs, descriptions..." autocomplete="off">
-            <select id="emulator-select" aria-label="Filter by emulator">
-              <option value="all">All Emulators</option>
+            <select id="emulator-select" aria-label="Filter by emulator save type">
+              <option value="all">All Save Types</option>
               <option value="Goldberg">Goldberg</option>
               <option value="GSE">GSE</option>
               <option value="RUNE">RUNE</option>
               <option value="CODEX">CODEX</option>
+              <option value="STEAMRIP">STEAMRIP</option>
             </select>
             <select id="sort-select" aria-label="Sort achievements">
               <option value="recent">Recently Unlocked</option>

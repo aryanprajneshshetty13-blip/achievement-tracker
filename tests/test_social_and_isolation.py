@@ -127,3 +127,56 @@ def test_call_signaling_and_shift_tab_music_ui(tmp_path: Path) -> None:
 
     js = client.get("/static/app.js").text
     assert 'e.shiftKey && e.key === "Tab"' in js
+    assert "syncEmulatorSelectOptions" in js
+    assert "Metadata Up to Date" in js
+
+
+def test_legacy_first_user_without_admin_gets_promoted_on_init(tmp_path: Path) -> None:
+    db_file = tmp_path / "legacy_users.db"
+    db = TrackerDB(db_file)
+    from achievement_tracker.auth import hash_password
+
+    # Simulate an older pre-role database where user #1 had role='player' and zero admins existed.
+    legacy = db.create_user(
+        email="owner@example.com",
+        display_name="Owner",
+        password_hash=hash_password("OwnerPassword!9"),
+        role="player",
+    )
+    assert legacy["role"] == "player"
+
+    # Re-initializing TrackerDB promotes the earliest user when zero admins exist.
+    reopened = TrackerDB(db_file)
+    promoted = reopened.get_user_by_id(int(legacy["id"]))
+    assert promoted is not None
+    assert promoted["role"] == "admin"
+
+    # A second user created afterwards remains 'player' and cannot run admin actions.
+    second = reopened.create_user(
+        email="friend@example.com",
+        display_name="Friend",
+        password_hash=hash_password("FriendPassword!9"),
+    )
+    assert second["role"] == "player"
+
+    cfg = TrackerConfig(
+        db_path=db_file,
+        covers_dir=tmp_path / "covers",
+        icons_dir=tmp_path / "icons",
+        profile_dir=tmp_path / "profile",
+        watch_targets=[],
+        toast_enabled=False,
+        auto_fetch_metadata=False,
+    )
+    app = create_app(reopened, config=cfg)
+    owner_client = TestClient(app)
+    assert (
+        owner_client.post(
+            "/api/auth/login",
+            json={"email": "owner@example.com", "password": "OwnerPassword!9"},
+        ).status_code
+        == 200
+    )
+    assert owner_client.post("/api/scan").status_code == 200
+    assert owner_client.post("/api/metadata/sync?force=false").status_code == 200
+    assert owner_client.get("/api/watchers").status_code == 200

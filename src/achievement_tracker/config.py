@@ -51,17 +51,21 @@ def _env_path(var_name: str, fallback: Path) -> Path:
 
 
 def default_watch_targets() -> list[WatchTarget]:
-    """Return standard Windows save roots for Goldberg, GSE, CODEX, and RUNE."""
+    """Return standard Windows save roots for Goldberg, GSE, CODEX, RUNE, and STEAMRIP."""
     appdata = _env_path("APPDATA", Path.home() / "AppData" / "Roaming")
     public_root = _env_path("PUBLIC", Path(r"C:\Users\Public"))
+    program_data = _env_path("PROGRAMDATA", Path(r"C:\ProgramData"))
 
     candidates: list[tuple[str, Path]] = [
         ("Goldberg", appdata / "Goldberg SteamEmu Saves"),
         ("GSE", appdata / "GSE Saves"),
         ("CODEX", public_root / "Documents" / "Steam" / "CODEX"),
         ("CODEX", appdata / "Steam" / "CODEX"),
+        ("CODEX", program_data / "Steam" / "CODEX"),
         ("RUNE", public_root / "Documents" / "Steam" / "RUNE"),
         ("RUNE", appdata / "Steam" / "RUNE"),
+        ("RUNE", program_data / "Steam" / "RUNE"),
+        ("STEAMRIP", program_data / "Steam" / "STEAMRIP"),
     ]
     return [
         WatchTarget(emulator=emu, path=path, exists=path.is_dir())
