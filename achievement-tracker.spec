@@ -1,13 +1,17 @@
 # -*- mode: python ; coding: utf-8 -*-
 """PyInstaller build specification for standalone Windows AchievementTracker.exe."""
 
-from PyInstaller.utils.hooks import collect_submodules
+from PyInstaller.utils.hooks import collect_all, collect_submodules
+
+frida_datas, frida_binaries, frida_hiddenimports = collect_all("frida")
 
 hidden_imports = [
     *collect_submodules("uvicorn"),
     *collect_submodules("watchdog"),
     *collect_submodules("httpx"),
     *collect_submodules("pystray"),
+    *collect_submodules("webview"),
+    *frida_hiddenimports,
     "PIL",
     "PIL.Image",
     "winotify",
@@ -21,8 +25,9 @@ hidden_imports = [
 a = Analysis(
     ["main.py"],
     pathex=["src"],
-    binaries=[],
+    binaries=[*frida_binaries],
     datas=[
+        *frida_datas,
         ("src/achievement_tracker/templates", "achievement_tracker/templates"),
         ("src/achievement_tracker/static/app.js", "achievement_tracker/static"),
         ("src/achievement_tracker/static/watch.js", "achievement_tracker/static"),

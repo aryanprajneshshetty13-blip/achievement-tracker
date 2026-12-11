@@ -93,7 +93,12 @@ def _build_parser() -> argparse.ArgumentParser:
         "--open",
         dest="open_browser",
         action="store_true",
-        help="Open the FastAPI dashboard in the default browser on startup.",
+        help="Open the dashboard on startup (native desktop window by default, or browser with --browser).",
+    )
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="Open the dashboard in the default web browser instead of the native desktop window.",
     )
     parser.add_argument(
         "--no-open",
@@ -158,12 +163,81 @@ def _run_watcher_only(watcher: AchievementWatcher, notify_initial: bool) -> int:
     return 0
 
 
+def _run_desktop_window(
+    url: str,
+    *,
+    tray: TrayController | None = None,
+    on_quit: Callable[[], None] | None = None,
+) -> bool:
+    """Launch a native Windows desktop window via pywebview; returns False if unavailable."""
+    try:
+        import webview
+    except ImportError:
+        return False
+
+    quitting = {"flag": False}
+    window = webview.create_window(
+        "Achievement Tracker",
+        url,
+        width=1280,
+        height=820,
+        min_size=(920, 620),
+    )
+
+    def _on_closing() -> bool:
+        if tray is not None and not quitting["flag"]:
+            try:
+                window.hide()
+                return False
+            except Exception:
+                return True
+        return True
+
+    window.events.closing += _on_closing
+
+    if tray is not None:
+        def _show_window(_url: str = "") -> None:
+            try:
+                window.show()
+                window.restore()
+            except Exception as exc:
+                logging.getLogger(__name__).debug("Window restore failed: %s", exc)
+
+        orig_on_quit = tray._on_quit
+
+        def _quit_from_tray() -> None:
+            quitting["flag"] = True
+            try:
+                window.destroy()
+            except Exception as exc:
+                logging.getLogger(__name__).debug("Window destroy ignored: %s", exc)
+            orig_on_quit()
+
+        tray._open_browser = _show_window
+        tray._on_quit = _quit_from_tray
+        tray_thread = threading.Thread(target=tray.run, name="tray-icon", daemon=True)
+        tray_thread.start()
+
+    try:
+        webview.start()
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Native desktop window failed (%s); falling back to browser.", exc)
+        return False
+    finally:
+        if tray is not None and not quitting["flag"]:
+            quitting["flag"] = True
+        if on_quit is not None:
+            on_quit()
+    return True
+
+
 def _run_server_with_tray(
     app: object,
     host: str,
     port: int,
     *,
     open_browser: bool = False,
+    use_desktop_app: bool = False,
     use_tray: bool = True,
     browser_opener: Callable[[str], object] = webbrowser.open,
 ) -> int:
@@ -173,6 +247,8 @@ def _run_server_with_tray(
     if _is_instance_already_running(safe_host, port):
         logging.getLogger(__name__).info("Achievement Tracker is already running at %s", url)
         if open_browser:
+            if use_desktop_app and _run_desktop_window(url):
+                return 0
             browser_opener(url)
         return 0
 
@@ -228,6 +304,10 @@ def _run_server_with_tray(
             signal.signal(signal.SIGTERM, _handle_signal)
 
     try:
+        if open_browser and use_desktop_app:
+            if _run_desktop_window(url, tray=tray, on_quit=_request_shutdown):
+                return 0
+
         if tray is not None:
             try:
                 on_ready = (lambda: browser_opener(url)) if open_browser else None
@@ -280,6 +360,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     watcher = AchievementWatcher(config, db, notifier)
     auto_open = should_auto_open_browser(args, argv)
+    use_desktop_app = auto_open and not getattr(args, "browser", False)
     use_tray = not args.no_tray
 
     if args.command == "test-toast":
@@ -311,6 +392,7 @@ def main(argv: list[str] | None = None) -> int:
             config.host,
             config.port,
             open_browser=auto_open,
+            use_desktop_app=use_desktop_app,
             use_tray=use_tray,
         )
 
@@ -323,6 +405,7 @@ def main(argv: list[str] | None = None) -> int:
             config.host,
             config.port,
             open_browser=auto_open,
+            use_desktop_app=use_desktop_app,
             use_tray=use_tray,
         )
     finally:
