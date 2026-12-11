@@ -86,6 +86,11 @@ class TrackerDB:
                     metadata_fetched INTEGER NOT NULL DEFAULT 0,
                     schema_fetched INTEGER NOT NULL DEFAULT 0,
                     rarity_fetched INTEGER NOT NULL DEFAULT 0,
+                    install_dir TEXT NOT NULL DEFAULT '',
+                    exe_name TEXT NOT NULL DEFAULT '',
+                    live_hook_enabled INTEGER NOT NULL DEFAULT 0,
+                    anti_cheat_protected INTEGER NOT NULL DEFAULT 0,
+                    anti_cheat_name TEXT DEFAULT NULL,
                     updated_at TEXT NOT NULL
                 );
 
@@ -113,6 +118,7 @@ class TrackerDB:
                     unlocked_at INTEGER NOT NULL DEFAULT 0,
                     cur_progress INTEGER NOT NULL DEFAULT 0,
                     max_progress INTEGER NOT NULL DEFAULT 0,
+                    source TEXT NOT NULL DEFAULT 'disk',
                     source_file TEXT NOT NULL,
                     first_seen_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL,
@@ -232,6 +238,26 @@ class TrackerDB:
                 conn.execute(
                     "ALTER TABLE games ADD COLUMN rarity_fetched INTEGER NOT NULL DEFAULT 0"
                 )
+            if "install_dir" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE games ADD COLUMN install_dir TEXT NOT NULL DEFAULT ''"
+                )
+            if "exe_name" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE games ADD COLUMN exe_name TEXT NOT NULL DEFAULT ''"
+                )
+            if "live_hook_enabled" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE games ADD COLUMN live_hook_enabled INTEGER NOT NULL DEFAULT 0"
+                )
+            if "anti_cheat_protected" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE games ADD COLUMN anti_cheat_protected INTEGER NOT NULL DEFAULT 0"
+                )
+            if "anti_cheat_name" not in existing_cols:
+                conn.execute(
+                    "ALTER TABLE games ADD COLUMN anti_cheat_name TEXT DEFAULT NULL"
+                )
 
             schema_cols = {
                 str(row["name"])
@@ -257,6 +283,10 @@ class TrackerDB:
             if "rarity_pct" not in ach_cols:
                 conn.execute(
                     "ALTER TABLE achievements ADD COLUMN rarity_pct REAL DEFAULT NULL"
+                )
+            if "source" not in ach_cols:
+                conn.execute(
+                    "ALTER TABLE achievements ADD COLUMN source TEXT NOT NULL DEFAULT 'disk'"
                 )
 
             share_cols = {
@@ -539,7 +569,7 @@ class TrackerDB:
 
             existing_rows = conn.execute(
                 "SELECT achievement_id, emulator, earned, unlocked_at, display_name, description, "
-                "icon_path, hidden, rarity_pct, cur_progress, max_progress, source_file "
+                "icon_path, hidden, rarity_pct, cur_progress, max_progress, source, source_file "
                 "FROM achievements WHERE app_id = ?",
                 (app_id,),
             ).fetchall()
@@ -606,6 +636,7 @@ class TrackerDB:
 
                 target_ach_id = str(existing["achievement_id"])
                 prev_earned = bool(existing["earned"])
+                prev_source = str(existing["source"] or "disk")
                 prev_time = int(existing["unlocked_at"] or 0)
                 display_name = schema_name or str(existing["display_name"] or item.achievement_id)
                 description = schema_desc or str(existing["description"] or "")
@@ -634,12 +665,17 @@ class TrackerDB:
                 final_max_prog = max(item.max_progress, int(existing["max_progress"] or 0))
                 final_emulator = (
                     item.emulator
-                    if (item.earned or not prev_earned)
+                    if (item.earned or not prev_earned) and prev_source != "live_hook"
                     else str(existing["emulator"])
+                )
+                final_source_type = (
+                    "live_hook"
+                    if (prev_earned and prev_source == "live_hook")
+                    else "disk"
                 )
                 final_source = (
                     source_file
-                    if (item.earned or not prev_earned)
+                    if (item.earned or not prev_earned) and prev_source != "live_hook"
                     else str(existing["source_file"])
                 )
 
@@ -655,6 +691,7 @@ class TrackerDB:
                         unlocked_at = ?,
                         cur_progress = ?,
                         max_progress = ?,
+                        source = ?,
                         source_file = ?,
                         updated_at = ?
                     WHERE app_id = ? AND achievement_id = ?
@@ -669,6 +706,7 @@ class TrackerDB:
                         final_time,
                         final_cur_prog,
                         final_max_prog,
+                        final_source_type,
                         final_source,
                         now_iso,
                         app_id,
@@ -715,6 +753,242 @@ class TrackerDB:
             unlocked_count=unlocked_in_file,
             new_unlocks=new_unlocks,
         )
+
+    def update_game_anti_cheat(
+        self,
+        app_id: str,
+        *,
+        protected: bool,
+        anti_cheat_name: str | None = None,
+        install_dir: str | None = None,
+    ) -> None:
+        """Persist anti-cheat detection status and disable live_hook_enabled if protected."""
+        now_iso = _utc_now_iso()
+        with self._write_lock, self._connect() as conn:
+            if install_dir is not None:
+                conn.execute(
+                    """
+                    UPDATE games
+                    SET anti_cheat_protected = ?,
+                        anti_cheat_name = ?,
+                        install_dir = ?,
+                        live_hook_enabled = CASE WHEN ? = 1 THEN 0 ELSE live_hook_enabled END,
+                        updated_at = ?
+                    WHERE app_id = ?
+                    """,
+                    (
+                        1 if protected else 0,
+                        anti_cheat_name if protected else None,
+                        install_dir.strip(),
+                        1 if protected else 0,
+                        now_iso,
+                        app_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    """
+                    UPDATE games
+                    SET anti_cheat_protected = ?,
+                        anti_cheat_name = ?,
+                        live_hook_enabled = CASE WHEN ? = 1 THEN 0 ELSE live_hook_enabled END,
+                        updated_at = ?
+                    WHERE app_id = ?
+                    """,
+                    (
+                        1 if protected else 0,
+                        anti_cheat_name if protected else None,
+                        1 if protected else 0,
+                        now_iso,
+                        app_id,
+                    ),
+                )
+
+    def set_game_live_hook(
+        self,
+        app_id: str,
+        *,
+        enabled: bool,
+        install_dir: str | None = None,
+        exe_name: str | None = None,
+    ) -> dict | None:
+        """Enable or disable opt-in Tier 2 live sentinel for a game, refusing anti-cheat games."""
+        now_iso = _utc_now_iso()
+        with self._write_lock, self._connect() as conn:
+            row = conn.execute(
+                "SELECT app_id, anti_cheat_protected, anti_cheat_name FROM games WHERE app_id = ?",
+                (app_id,),
+            ).fetchone()
+            if row is None:
+                return None
+            if enabled and bool(row["anti_cheat_protected"]):
+                raise PermissionError(
+                    f"Anti-Cheat Protected Game ({row['anti_cheat_name'] or 'Anti-Cheat'}): "
+                    "Live hooking is strictly blocked."
+                )
+            conn.execute(
+                """
+                UPDATE games
+                SET live_hook_enabled = ?,
+                    install_dir = COALESCE(?, install_dir),
+                    exe_name = COALESCE(?, exe_name),
+                    updated_at = ?
+                WHERE app_id = ?
+                """,
+                (
+                    1 if enabled else 0,
+                    install_dir.strip() if install_dir is not None else None,
+                    exe_name.strip() if exe_name is not None else None,
+                    now_iso,
+                    app_id,
+                ),
+            )
+        for g in self.list_games():
+            if g["app_id"] == app_id:
+                return g
+        return None
+
+    def record_live_unlock(
+        self,
+        app_id: str,
+        achievement_id: str,
+        *,
+        emulator: str = "LiveHook",
+        unlocked_at: int | None = None,
+    ) -> UnlockEvent | None:
+        """Persist a Tier 2 Frida memory-hook achievement unlock using union merge semantics."""
+        clean_id = str(achievement_id or "").strip()
+        if not clean_id:
+            return None
+
+        now_iso = _utc_now_iso()
+        unlock_ts = int(unlocked_at) if unlocked_at and int(unlocked_at) > 0 else int(time.time())
+
+        with self._write_lock, self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO games (app_id, name, custom_name, primary_emulator, last_source_file, updated_at)
+                VALUES (?, ?, '', ?, 'live_sentinel://frida', ?)
+                ON CONFLICT(app_id) DO NOTHING
+                """,
+                (app_id, f"App {app_id}", emulator, now_iso),
+            )
+            game_row = conn.execute(
+                "SELECT CASE WHEN custom_name != '' THEN custom_name ELSE name END AS effective_name, "
+                "anti_cheat_protected FROM games WHERE app_id = ?",
+                (app_id,),
+            ).fetchone()
+            if game_row is not None and bool(game_row["anti_cheat_protected"]):
+                return None
+            game_name = str(game_row["effective_name"]) if game_row else f"App {app_id}"
+
+            schema_row = conn.execute(
+                "SELECT display_name, description, icon_path, hidden "
+                "FROM schema_definitions WHERE app_id = ? AND LOWER(achievement_id) = LOWER(?)",
+                (app_id, clean_id),
+            ).fetchone()
+            s_name = str(schema_row["display_name"]) if schema_row else ""
+            s_desc = str(schema_row["description"]) if schema_row else ""
+            s_icon = str(schema_row["icon_path"] or "") if schema_row else ""
+            s_hidden = bool(schema_row["hidden"]) if schema_row else False
+
+            existing = conn.execute(
+                "SELECT achievement_id, earned, unlocked_at, display_name, description, icon_path, hidden, rarity_pct "
+                "FROM achievements WHERE app_id = ? AND LOWER(achievement_id) = LOWER(?)",
+                (app_id, clean_id),
+            ).fetchone()
+
+            if existing is None:
+                display_name = s_name or clean_id
+                conn.execute(
+                    """
+                    INSERT INTO achievements (
+                        app_id, achievement_id, emulator, display_name, description,
+                        icon_path, hidden, earned, unlocked_at, cur_progress, max_progress,
+                        source, source_file, first_seen_at, updated_at
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, 1, 1, 'live_hook', 'live_sentinel://frida', ?, ?)
+                    """,
+                    (
+                        app_id,
+                        clean_id,
+                        emulator,
+                        display_name,
+                        s_desc,
+                        s_icon,
+                        1 if s_hidden else 0,
+                        unlock_ts,
+                        now_iso,
+                        now_iso,
+                    ),
+                )
+                return UnlockEvent(
+                    app_id=app_id,
+                    game_name=game_name,
+                    achievement_id=clean_id,
+                    display_name=display_name,
+                    description=s_desc,
+                    emulator=emulator,
+                    unlocked_at=unlock_ts,
+                    source_file="live_sentinel://frida",
+                    icon_path=s_icon,
+                    hidden=s_hidden,
+                    rarity_pct=None,
+                )
+
+            target_ach_id = str(existing["achievement_id"])
+            was_earned = bool(existing["earned"])
+            prev_time = int(existing["unlocked_at"] or 0)
+            final_time = prev_time if (was_earned and prev_time > 0) else unlock_ts
+            display_name = s_name or str(existing["display_name"] or target_ach_id)
+            description = s_desc or str(existing["description"] or "")
+            icon_path = s_icon or str(existing["icon_path"] or "")
+            final_hidden = bool(existing["hidden"]) or s_hidden
+            rarity_val = (
+                round(float(existing["rarity_pct"]), 1)
+                if existing["rarity_pct"] is not None
+                else None
+            )
+
+            conn.execute(
+                """
+                UPDATE achievements
+                SET earned = 1,
+                    unlocked_at = ?,
+                    display_name = ?,
+                    description = ?,
+                    icon_path = ?,
+                    hidden = ?,
+                    source = 'live_hook',
+                    source_file = 'live_sentinel://frida',
+                    updated_at = ?
+                WHERE app_id = ? AND achievement_id = ?
+                """,
+                (
+                    final_time,
+                    display_name,
+                    description,
+                    icon_path,
+                    1 if final_hidden else 0,
+                    now_iso,
+                    app_id,
+                    target_ach_id,
+                ),
+            )
+            if was_earned:
+                return None
+            return UnlockEvent(
+                app_id=app_id,
+                game_name=game_name,
+                achievement_id=target_ach_id,
+                display_name=display_name,
+                description=description,
+                emulator=emulator,
+                unlocked_at=final_time,
+                source_file="live_sentinel://frida",
+                icon_path=icon_path,
+                hidden=final_hidden,
+                rarity_pct=rarity_val,
+            )
 
     def rename_game(self, app_id: str, name: str) -> dict | None:
         """Assign or clear a human-readable custom name for an AppID."""
@@ -901,9 +1175,15 @@ class TrackerDB:
                     g.metadata_fetched,
                     g.schema_fetched,
                     g.rarity_fetched,
+                    g.install_dir,
+                    g.exe_name,
+                    g.live_hook_enabled,
+                    g.anti_cheat_protected,
+                    g.anti_cheat_name,
                     g.updated_at,
                     COUNT(a.id) AS total_count,
                     COALESCE(SUM(CASE WHEN a.earned = 1 THEN 1 ELSE 0 END), 0) AS unlocked_count,
+                    COALESCE(SUM(CASE WHEN a.earned = 1 AND a.source = 'disk' THEN 1 ELSE 0 END), 0) AS disk_unlocked_count,
                     COALESCE(MAX(CASE WHEN a.earned = 1 THEN a.unlocked_at ELSE 0 END), 0) AS latest_unlock_at
                 FROM games g
                 LEFT JOIN achievements a ON a.app_id = g.app_id
@@ -920,6 +1200,8 @@ class TrackerDB:
             unlocked = int(row["unlocked_count"] or 0)
             pct = round((unlocked / total) * 100.0, 1) if total > 0 else 0.0
             item = dict(row)
+            item["live_hook_enabled"] = bool(item.get("live_hook_enabled", 0))
+            item["anti_cheat_protected"] = bool(item.get("anti_cheat_protected", 0))
             item["completion_pct"] = pct
             games.append(item)
         return games

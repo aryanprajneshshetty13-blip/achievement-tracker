@@ -8,6 +8,7 @@ import queue
 import re
 import time
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from dataclasses import asdict
@@ -34,6 +35,7 @@ from .auth import (
 )
 from .config import TrackerConfig
 from .db import VALID_SORT_MODES, VALID_STATUS_FILTERS, TrackerDB
+from .live_sentinel import detect_anti_cheat, discover_hidden_ini_paths, is_anti_cheat_running
 from .metadata import SteamMetadataService
 from .notifier import AchievementNotifier
 from .parsers import parse_schema_json, sanitize_app_id
@@ -100,6 +102,20 @@ class UpdateSettingsRequest(BaseModel):
     """Payload to update optional local runtime settings such as STEAM_API_KEY."""
 
     steam_api_key: str = Field(default="", max_length=128)
+
+
+class LiveHookToggleRequest(BaseModel):
+    """Payload to opt in/out of Tier 2 Live Sentinel for a single-player offline game."""
+
+    enabled: bool = True
+    install_dir: str | None = Field(default=None, max_length=512)
+    exe_name: str | None = Field(default=None, max_length=128)
+
+
+class Tier1SeekRequest(BaseModel):
+    """Payload to scan a game's install directory for hidden INI paths and anti-cheat markers."""
+
+    install_dir: str | None = Field(default=None, max_length=512)
 
 
 class ProfilePreviewRequest(BaseModel):
@@ -514,6 +530,111 @@ def create_app(
 
         imported = db.import_schema(safe_app_id, entries)
         return {"app_id": safe_app_id, "imported": imported}
+
+    @app.post("/api/games/{app_id}/tier1-seek")
+    def tier1_seek_game(
+        request: Request, app_id: str, payload: Tier1SeekRequest | None = None
+    ) -> dict:
+        _enforce_origin(request)
+        _require_admin_if_signed_in(request)
+        safe_app_id = _require_valid_app_id(app_id)
+        if not db.game_exists(safe_app_id):
+            raise HTTPException(status_code=404, detail=f"Game AppID '{safe_app_id}' not found")
+
+        game_row = next((g for g in db.list_games() if g["app_id"] == safe_app_id), None)
+        raw_dir = (
+            (payload.install_dir if payload and payload.install_dir is not None else None)
+            or (game_row.get("install_dir") if game_row else "")
+            or ""
+        ).strip()
+        install_path = Path(raw_dir).expanduser() if raw_dir else None
+
+        has_ac, ac_name = detect_anti_cheat(install_path)
+        db.update_game_anti_cheat(
+            safe_app_id,
+            protected=has_ac,
+            anti_cheat_name=ac_name,
+            install_dir=raw_dir if raw_dir else None,
+        )
+
+        discovered = discover_hidden_ini_paths(install_path, safe_app_id)
+        registered = 0
+        if watcher is not None and game_row is not None:
+            emu = str(game_row.get("emulator") or "Custom")
+            for p in discovered:
+                root = p.parent if p.name == safe_app_id or p.name.lower() == "steam_settings" else p
+                if watcher.register_watch_path(emu, root):
+                    registered += 1
+
+        return {
+            "app_id": safe_app_id,
+            "anti_cheat_protected": has_ac,
+            "anti_cheat_name": ac_name,
+            "discovered_paths": [str(p) for p in discovered],
+            "registered_watchers": registered,
+        }
+
+    @app.post("/api/games/{app_id}/live-hook")
+    def toggle_game_live_hook(
+        request: Request, app_id: str, payload: LiveHookToggleRequest
+    ) -> dict:
+        _enforce_origin(request)
+        _require_admin_if_signed_in(request)
+        safe_app_id = _require_valid_app_id(app_id)
+        game_row = next((g for g in db.list_games() if g["app_id"] == safe_app_id), None)
+        if game_row is None:
+            raise HTTPException(status_code=404, detail=f"Game AppID '{safe_app_id}' not found")
+
+        raw_dir = (
+            payload.install_dir if payload.install_dir is not None else game_row.get("install_dir") or ""
+        ).strip()
+        install_path = Path(raw_dir).expanduser() if raw_dir else None
+
+        # Hard backend Anti-Cheat Shield check before enabling live hooking
+        if payload.enabled:
+            has_dir_ac, dir_ac_name = detect_anti_cheat(install_path)
+            if has_dir_ac:
+                db.update_game_anti_cheat(
+                    safe_app_id, protected=True, anti_cheat_name=dir_ac_name, install_dir=raw_dir or None
+                )
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Anti-Cheat Protected Game ({dir_ac_name}): Live hooking is strictly blocked.",
+                )
+            has_proc_ac, proc_ac_name = is_anti_cheat_running()
+            if has_proc_ac:
+                raise HTTPException(
+                    status_code=403,
+                    detail=f"Active anti-cheat service detected ({proc_ac_name}): Live hooking is strictly blocked.",
+                )
+
+        try:
+            updated = db.set_game_live_hook(
+                safe_app_id,
+                enabled=payload.enabled,
+                install_dir=payload.install_dir,
+                exe_name=payload.exe_name,
+            )
+        except PermissionError as exc:
+            raise HTTPException(status_code=403, detail=str(exc)) from exc
+
+        sentinel_status = None
+        if watcher is not None and updated is not None:
+            if payload.enabled:
+                exe_target = str(updated.get("exe_name") or "").strip()
+                sentinel_status = watcher.live_sentinel.attach_to_game(
+                    safe_app_id,
+                    exe_target,
+                    install_path,
+                    live_hook_enabled=True,
+                    disk_unlocked_count=int(updated.get("disk_unlocked_count") or 0),
+                    silent_emulator=int(updated.get("disk_unlocked_count") or 0) == 0,
+                )
+            else:
+                watcher.live_sentinel.detach_game(safe_app_id)
+                sentinel_status = {"attached": False, "status": "disabled", "message": "Live Sentinel disabled."}
+
+        return {"game": updated, "sentinel": sentinel_status}
 
     @app.get("/api/achievements")
     def get_achievements(

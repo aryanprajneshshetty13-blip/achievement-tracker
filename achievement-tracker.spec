@@ -11,6 +11,8 @@ hidden_imports = [
     "PIL",
     "PIL.Image",
     "winotify",
+    "psutil",
+    "achievement_tracker.live_sentinel",
     "jinja2",
     "multipart",
     "python_multipart",

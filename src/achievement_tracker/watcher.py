@@ -14,6 +14,7 @@ from watchdog.observers import Observer
 
 from .config import TrackerConfig
 from .db import TrackerDB, compute_rarity_tier
+from .live_sentinel import LiveSentinel, detect_anti_cheat, discover_hidden_ini_paths
 from .metadata import SteamMetadataService, is_valid_steam_app_id
 from .models import MetadataSyncSummary, ScanResult, UnlockEvent, WatchTarget
 from .notifier import AchievementNotifier
@@ -91,7 +92,56 @@ class AchievementWatcher:
 
         self._subscribers: set[queue.Queue[dict]] = set()
         self._sub_lock = threading.Lock()
+        self.live_sentinel = LiveSentinel(self._handle_live_sentinel_unlock)
         self.last_scan_summary: dict = {"files": 0, "unlocked": 0, "new_unlocks": 0}
+
+    def _handle_live_sentinel_unlock(self, app_id: str, achievement_id: str) -> None:
+        """Persist and broadcast a Tier 2 Frida memory-hook unlock event."""
+        event = self.db.record_live_unlock(app_id, achievement_id)
+        if event is None:
+            return
+        self.notifier.notify_unlocks([event])
+        self._broadcast_unlocks([event])
+
+    def register_watch_path(self, emulator: str, folder: Path) -> bool:
+        """Register a newly discovered save root into config.watch_targets if valid and new."""
+        resolved = folder.expanduser().resolve(strict=False)
+        if not resolved.is_dir():
+            return False
+        key = str(resolved).lower()
+        for existing in self.config.watch_targets:
+            if str(existing.path.expanduser().resolve(strict=False)).lower() == key:
+                return False
+        self.config.watch_targets.append(
+            WatchTarget(emulator=emulator, path=resolved, exists=True)
+        )
+        return True
+
+    def run_tier1_discovery(self) -> int:
+        """Scan tracked games with install_dir for anti-cheat markers and hidden INI save paths."""
+        added = 0
+        for game in self.db.list_games():
+            raw_dir = str(game.get("install_dir") or "").strip()
+            if not raw_dir:
+                continue
+            install_path = Path(raw_dir)
+            if not install_path.is_dir():
+                continue
+            app_id = str(game["app_id"])
+            has_ac, ac_name = detect_anti_cheat(install_path)
+            self.db.update_game_anti_cheat(app_id, protected=has_ac, anti_cheat_name=ac_name)
+
+            emu = str(game.get("emulator") or "Custom")
+            for hidden_dir in discover_hidden_ini_paths(install_path, app_id):
+                # If hidden_dir is .../AppID or .../steam_settings, register parent so <parent>/<AppID>/achievements.* resolves.
+                candidate_root = (
+                    hidden_dir.parent
+                    if hidden_dir.name == app_id or hidden_dir.name.lower() == "steam_settings"
+                    else hidden_dir
+                )
+                if self.register_watch_path(emu, candidate_root):
+                    added += 1
+        return added
 
     def subscribe(self) -> queue.Queue[dict]:
         """Subscribe to live unlock and scan events for SSE streaming."""
@@ -197,6 +247,7 @@ class AchievementWatcher:
 
     def scan_all(self, *, emit_unlocks: bool = False) -> dict:
         """Scan all existing watch targets and persist achievements into SQLite."""
+        self.run_tier1_discovery()
         targets = self.config.refresh_target_existence()
         files_scanned = 0
         total_unlocked = 0
@@ -470,6 +521,7 @@ class AchievementWatcher:
             self._discovery_thread = None
 
         self._watched_roots.clear()
+        self.live_sentinel.stop_all()
 
     def watcher_status(self) -> list[dict]:
         """Return configured watch folders and whether they exist and are watched."""

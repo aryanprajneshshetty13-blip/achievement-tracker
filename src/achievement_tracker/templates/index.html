@@ -530,6 +530,31 @@
     </div>
   </div>
 
+  <!-- Tier 2 Live Sentinel Advance Warning Modal -->
+  <div id="sentinel-warning-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sentinel-warning-title">
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h3 id="sentinel-warning-title">Enable Tier 2 Live Sentinel?</h3>
+        <button class="icon-close" data-close="sentinel-warning-modal" type="button">&times;</button>
+      </div>
+      <form id="sentinel-warning-form" class="modal-body">
+        <input type="hidden" id="sentinel-app-id">
+        <div class="anti-cheat-banner">
+          <strong>Advance Safety Warning:</strong> Only enable Tier 2 Live Sentinel for <strong>offline single-player modes</strong> (such as <em>Ghost of Tsushima</em> Story, <em>Lies of P</em>, or <em>Clair Obscur: Expedition 33</em>). <strong>Never</strong> enable it in online multiplayer modes or games with anti-cheat.
+        </div>
+        <label class="field-label" for="sentinel-install-dir">Game Install Folder (scanned for Anti-Cheat)</label>
+        <input id="sentinel-install-dir" class="text-input" type="text" placeholder="e.g. C:\Games\Clair Obscur - Expedition 33" maxlength="512">
+        <label class="field-label" for="sentinel-exe-name">Game Executable Name (optional)</label>
+        <input id="sentinel-exe-name" class="text-input" type="text" placeholder="e.g. SandFall-Win64-Shipping.exe" maxlength="128">
+        <div id="sentinel-error" class="error-banner hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close="sentinel-warning-modal" type="button">Cancel</button>
+          <button class="btn btn-primary" type="submit">I Understand — Enable Live Sentinel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Shift+Tab Social Hub (Live Chat, Voice Call & Music) -->

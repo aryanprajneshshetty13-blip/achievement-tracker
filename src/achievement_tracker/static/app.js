@@ -446,6 +446,23 @@
       const bannerImg = selectedGame.cover_path
         ? `<img class="selected-game-cover" src="${escapeHtml(selectedGame.cover_path)}" alt="${escapeHtml(selectedGame.display_name)}" onerror="this.style.display='none'">`
         : "";
+      const acBannerHtml = selectedGame.anti_cheat_protected
+        ? `
+          <div class="anti-cheat-banner" id="game-anti-cheat-banner">
+            <strong>Anti-Cheat Protected Game${selectedGame.anti_cheat_name ? ` (${escapeHtml(selectedGame.anti_cheat_name)})` : ""}:</strong>
+            To keep your account safe, Achievement Tracker does not hook or record live achievements for games with anti-cheat.
+          </div>
+        `
+        : `
+          <div class="sentinel-bar">
+            <span class="emu-badge ${selectedGame.live_hook_enabled ? "emu-gse" : ""}">
+              ${selectedGame.live_hook_enabled ? "Tier 2 Live Sentinel: Enabled" : "Tier 2 Live Sentinel: Off"}
+            </span>
+            <button id="btn-toggle-live-sentinel" class="mini-btn" type="button" data-app-id="${escapeHtml(selectedGame.app_id)}" data-enabled="${selectedGame.live_hook_enabled ? "1" : "0"}">
+              ${selectedGame.live_hook_enabled ? "Disable Live Sentinel" : "Enable Live Sentinel (Tier 2)"}
+            </button>
+          </div>
+        `;
       els.selectedGameBanner.innerHTML = `
         ${bannerImg}
         <div class="selected-game-info">
@@ -458,6 +475,7 @@
           <div class="progress-track">
             <div class="progress-fill" style="width: ${selectedGame.completion_pct}%"></div>
           </div>
+          ${acBannerHtml}
         </div>
       `;
       els.selectedGameBanner.classList.remove("hidden");
@@ -1644,6 +1662,60 @@
     modal.addEventListener("click", (e) => {
       if (e.target === modal) modal.classList.add("hidden");
     });
+  });
+
+  els.selectedGameBanner.addEventListener("click", async (e) => {
+    const btn = e.target.closest("#btn-toggle-live-sentinel");
+    if (!btn) return;
+    const appId = btn.dataset.appId;
+    const currentlyEnabled = btn.dataset.enabled === "1";
+    const game = state.games.find((g) => g.app_id === appId);
+    if (!currentlyEnabled) {
+      document.getElementById("sentinel-app-id").value = appId;
+      document.getElementById("sentinel-install-dir").value = game?.install_dir || "";
+      document.getElementById("sentinel-exe-name").value = game?.exe_name || "";
+      document.getElementById("sentinel-error").classList.add("hidden");
+      openModal("sentinel-warning-modal");
+      return;
+    }
+    try {
+      await apiJson(`/api/games/${encodeURIComponent(appId)}/live-hook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: false }),
+      });
+      await refreshAll();
+      showInAppToast("Live Sentinel Disabled", `Stopped Tier 2 live hook for App ${appId}.`);
+    } catch (err) {
+      showInAppToast("Live Sentinel Error", err.message);
+    }
+  });
+
+  document.getElementById("sentinel-warning-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const appId = document.getElementById("sentinel-app-id").value;
+    const installDir = document.getElementById("sentinel-install-dir").value.trim();
+    const exeName = document.getElementById("sentinel-exe-name").value.trim();
+    const errBox = document.getElementById("sentinel-error");
+    errBox.classList.add("hidden");
+    try {
+      const res = await apiJson(`/api/games/${encodeURIComponent(appId)}/live-hook`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          enabled: true,
+          install_dir: installDir || null,
+          exe_name: exeName || null,
+        }),
+      });
+      closeModal("sentinel-warning-modal");
+      await refreshAll();
+      const note = res.sentinel?.message || "Tier 2 Live Sentinel enabled for offline single-player mode.";
+      showInAppToast("Live Sentinel Enabled", note);
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.classList.remove("hidden");
+    }
   });
 
   document.getElementById("rename-form").addEventListener("submit", async (e) => {
